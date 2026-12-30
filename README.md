@@ -21,6 +21,7 @@ npm ci --ignore-scripts --no-audit --no-fund
 python proof.py verify
 python proof.py replay
 python pairing.py
+python rerun.py --demo
 ```
 
 Only dependency installation needs the network. No model, registry login, external service or global install is needed.
@@ -89,6 +90,29 @@ python proof.py match BEFORE AFTER --case-dir local/job-42
 Use a fresh directory for each job. Keep it private and retain it with the trusted CI run. The directory contains the ordinary redacted `receipt.json` and a separate `check.json` with SHA-256 digests of the receipt bytes and the ordered pair of test maps. The maps use sorted identity and outcome pairs. Checkout paths, XML order, timestamps, log text and durations can change. The local digests never enter the MCP query.
 
 Both report trees must parse. The host checks the record first, then verifies and cites the same receipt bytes against the pinned image and checks the topic. A private record guards against accidental mix-ups. Someone who can replace both files can also rewrite the record. Jobs with identical test maps remain indistinguishable, so keep the build identifier and exit status in CI.
+
+## Did we rerun the test the card asked about?
+
+The [maskedbreak card](cards/maskedbreak/SKILL.md) asks for a rerun on both revisions. In the example B broke. If C fails instead on the next run, the same dashboard totals and the same guidance can hide a second switch.
+
+Run `python rerun.py --demo` to fetch one card over MCP and hold the original lookup fixed across four follow-ups. Each time the host checks the original pair, verifies the exported receipt and cites the pin before reviewing the rerun evidence locally.
+
+| Fresh reports | B ran on both revisions | B repeated its pass → failure |
+| --- | --- | --- |
+| Full, B fails again | yes | yes |
+| Full, C fails instead | yes | no |
+| Only B, same outcomes | yes | yes |
+| Only C | no | no |
+
+For your own `maskedbreak` or `newbreak` case, use the private record made above and four separate report trees.
+
+```sh
+python rerun.py BEFORE AFTER OLD_RERUN NEW_RERUN --case-dir local/job-42
+```
+
+Each original new break contributes one entry to `patterns`. For example, `pass>failure / pass>pass` means B passed on both reruns. A skipped or missing target stays in the denominator. Only a pass on the old revision followed by the same failure kind on the new revision **both times** counts toward `exactRepeats`. A new test without an original baseline pass cannot meet this criterion.
+
+The original decision stays visible. A zero exit means the review ran. The receipt covers the original lookup only. CI still needs to establish freshness, revision and environment. Repetition alone cannot establish cause. Run a separate full comparison to catch unrelated new failures.
 
 ## How much can totals hide?
 
