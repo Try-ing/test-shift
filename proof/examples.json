@@ -1,0 +1,245 @@
+{
+  "added": {
+    "action": "REGRESSION",
+    "after": {
+      "error": 1,
+      "failure": 1,
+      "pass": 3,
+      "skipped": 0,
+      "total": 5
+    },
+    "before": {
+      "error": 0,
+      "failure": 1,
+      "pass": 3,
+      "skipped": 0,
+      "total": 4
+    },
+    "counts": {
+      "newbreak": 1,
+      "stillred": 1,
+      "unchanged": 3
+    },
+    "fromTotals": {
+      "max": 2,
+      "min": 1,
+      "shared": 4
+    },
+    "observedNewBreaks": 1,
+    "schema": 1,
+    "topic": "newbreak",
+    "transitions": {
+      "absent>error": 1,
+      "failure>failure": 1,
+      "pass>pass": 3
+    }
+  },
+  "carry": {
+    "action": "REVIEW",
+    "after": {
+      "error": 0,
+      "failure": 1,
+      "pass": 3,
+      "skipped": 0,
+      "total": 4
+    },
+    "before": {
+      "error": 0,
+      "failure": 1,
+      "pass": 3,
+      "skipped": 0,
+      "total": 4
+    },
+    "counts": {
+      "stillred": 1,
+      "unchanged": 3
+    },
+    "fromTotals": {
+      "max": 1,
+      "min": 0,
+      "shared": 4
+    },
+    "observedNewBreaks": 0,
+    "schema": 1,
+    "topic": "stillred",
+    "transitions": {
+      "failure>failure": 1,
+      "pass>pass": 3
+    }
+  },
+  "changed": {
+    "action": "REVIEW",
+    "after": {
+      "error": 1,
+      "failure": 0,
+      "pass": 3,
+      "skipped": 0,
+      "total": 4
+    },
+    "before": {
+      "error": 0,
+      "failure": 1,
+      "pass": 3,
+      "skipped": 0,
+      "total": 4
+    },
+    "counts": {
+      "kindchange": 1,
+      "unchanged": 3
+    },
+    "fromTotals": {
+      "max": 1,
+      "min": 0,
+      "shared": 4
+    },
+    "observedNewBreaks": 0,
+    "schema": 1,
+    "topic": "kindchange",
+    "transitions": {
+      "failure>error": 1,
+      "pass>pass": 3
+    }
+  },
+  "invalid": {
+    "action": "INVALID",
+    "reason": "countmismatch",
+    "schema": 1,
+    "topic": "invalidinput"
+  },
+  "removed": {
+    "action": "REVIEW",
+    "after": {
+      "error": 0,
+      "failure": 0,
+      "pass": 4,
+      "skipped": 0,
+      "total": 4
+    },
+    "before": {
+      "error": 0,
+      "failure": 1,
+      "pass": 3,
+      "skipped": 0,
+      "total": 4
+    },
+    "counts": {
+      "addedpass": 1,
+      "lostcase": 1,
+      "unchanged": 3
+    },
+    "fromTotals": {
+      "max": 0,
+      "min": 0,
+      "shared": 3
+    },
+    "observedNewBreaks": 0,
+    "schema": 1,
+    "topic": "lostcase",
+    "transitions": {
+      "absent>pass": 1,
+      "failure>absent": 1,
+      "pass>pass": 3
+    }
+  },
+  "repair": {
+    "action": "DELTA_OK",
+    "after": {
+      "error": 0,
+      "failure": 0,
+      "pass": 4,
+      "skipped": 0,
+      "total": 4
+    },
+    "before": {
+      "error": 0,
+      "failure": 1,
+      "pass": 3,
+      "skipped": 0,
+      "total": 4
+    },
+    "counts": {
+      "recovered": 1,
+      "unchanged": 3
+    },
+    "fromTotals": {
+      "max": 0,
+      "min": 0,
+      "shared": 4
+    },
+    "observedNewBreaks": 0,
+    "schema": 1,
+    "topic": "deltaok",
+    "transitions": {
+      "failure>pass": 1,
+      "pass>pass": 3
+    }
+  },
+  "silenced": {
+    "action": "REVIEW",
+    "after": {
+      "error": 0,
+      "failure": 0,
+      "pass": 3,
+      "skipped": 1,
+      "total": 4
+    },
+    "before": {
+      "error": 0,
+      "failure": 1,
+      "pass": 3,
+      "skipped": 0,
+      "total": 4
+    },
+    "counts": {
+      "nowunrun": 1,
+      "unchanged": 3
+    },
+    "fromTotals": {
+      "max": 0,
+      "min": 0,
+      "shared": 4
+    },
+    "observedNewBreaks": 0,
+    "schema": 1,
+    "topic": "nowunrun",
+    "transitions": {
+      "failure>skipped": 1,
+      "pass>pass": 3
+    }
+  },
+  "swap": {
+    "action": "REGRESSION",
+    "after": {
+      "error": 0,
+      "failure": 1,
+      "pass": 3,
+      "skipped": 0,
+      "total": 4
+    },
+    "before": {
+      "error": 0,
+      "failure": 1,
+      "pass": 3,
+      "skipped": 0,
+      "total": 4
+    },
+    "counts": {
+      "newbreak": 1,
+      "recovered": 1,
+      "unchanged": 2
+    },
+    "fromTotals": {
+      "max": 1,
+      "min": 0,
+      "shared": 4
+    },
+    "observedNewBreaks": 1,
+    "schema": 1,
+    "topic": "maskedbreak",
+    "transitions": {
+      "failure>pass": 1,
+      "pass>failure": 1,
+      "pass>pass": 2
+    }
+  }
+}

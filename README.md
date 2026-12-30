@@ -1,0 +1,77 @@
+# Test Shift
+
+**Both builds ran four tests. Both have one failure. Should the change stop?**
+
+| Run | Test A | Test B | Test C | Test D | New breaks | Decision | Knolo card |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Baseline | FAIL | pass | pass | pass | | | |
+| Carry | FAIL | pass | pass | pass | 0 | REVIEW | [stillred](cards/stillred/SKILL.md) |
+| Swap | pass | FAIL | pass | pass | 1 | REGRESSION | [maskedbreak](cards/maskedbreak/SKILL.md) |
+
+A recovered test can hide a new failure in the totals. Test Shift pairs Maven Surefire test identities across two builds. A local agent can retrieve the corresponding review instructions over Knolo MCP using just a fixed topic. The XML, test names, logs and counts stay out of the query.
+
+## Reproduce in a clean checkout
+
+Use Python 3.10+ and Node.js 22. The Python comparison works with the standard library alone. On systems where Python is named `python3`, substitute it below.
+
+```sh
+python -m unittest -q
+python examples.py
+npm ci --ignore-scripts --no-audit --no-fund
+python proof.py verify
+python proof.py replay
+```
+
+Only dependency installation needs the network. No model, registry login, external service or global install is needed.
+
+- **Verify** recomputes the eight synthetic cases, verifies and cites all eight saved receipts against the pinned image, and checks [the CLI outputs](proof/outputs.json). It then gives the swap case a valid receipt from the carry case. The last line should say `rejected cross-pair: verified stillred cannot explain swap`.
+- **Replay** rebuilds the image from [the eight cards](cards) in an isolated home, checks the pin, bytes and policy, mounts the image and calls `knolo_search` and `knolo_get` over stdio. Each retrieved body must match its Markdown source. Each fresh receipt is exported with caller redaction, verified and cited. Fresh receipt IDs can differ.
+
+To check just the swap case using the pinned CLI 6.2.11 directly, run
+
+```sh
+node node_modules/@knolo/cli/bin/knolo.mjs receipt verify proof/maskedbreak.json --pack proof/skills.v5
+node node_modules/@knolo/cli/bin/knolo.mjs receipt cite proof/maskedbreak.json --pack proof/skills.v5
+```
+
+[Image](proof/skills.v5) · [Policy](proof/policy.json) · [Pin](proof/pin.json) · [Swap receipt](proof/maskedbreak.json) · [Computed cases](proof/examples.json)
+
+```text
+sha256     63fb5431a8496d29e8c0111cec812bbf32637474db554775dc76ac306f58d455
+stateRoot  sha256-f6c48450c3c5da80b60db96e26e7d12d972d59c07f59f01a7c9fad83674b615f
+```
+
+## Compare two real revisions
+
+Build two clean reactor roots with identical test selection and retain the build exit codes. Keep raw reports local. Use trusted UTF-8 reports at `**/target/surefire-reports/TEST-*.xml`.
+
+```sh
+python testshift.py BEFORE AFTER
+python proof.py explain BEFORE AFTER --receipt guidance.json
+python proof.py match BEFORE AFTER --receipt guidance.json
+```
+
+`testshift.py` emits aggregate JSON. Add `--explain-local` only to see private identities. The keys are the relative module path, suite, class and test name. An absent identity and a skipped identity are separate states. A broken case is a failure or an error. A new break includes a newly added failing test.
+
+| Comparison exit | Action | What to check |
+| --- | --- | --- |
+| 0 | DELTA_OK | Check build status, expected coverage and unchanged skips separately. |
+| 1 | REGRESSION | Investigate a new break, even if another case recovered. |
+| 2 | REVIEW | Look for disappeared cases, new skips, changed failure kinds or persistent failures. |
+| 3 | INVALID | Check missing or empty input, counts, duplicate identities, retries or unsupported XML. |
+
+One primary topic drives the lookup. All observed change categories remain in `counts`. A new break takes priority over review. Review follows the order shown in the table. Fresh reports matter because stale passing XML or missing coverage on both sides can escape comparison. Renames and unstable labels can appear as removals and additions. The 16 MiB per-file cap and strict schema subset are deliberate.
+
+`explain` writes an optional new receipt without replacing a file. `match` recomputes the local topic and checks the receipt against it. Their exit status describes the guidance operation. Use `testshift.py` for the comparison exit status.
+
+**What is established?** A Knolo receipt checks the integrity of a guidance lookup. Matching additionally checks the topic selected from the supplied reports. Different builds with that topic can share a receipt. No receipt proves the reports, cause, assertions or release readiness. Even a redacted receipt includes the query.
+
+## How much can totals hide?
+
+Let *a* and *b* be the before and after broken counts. Let *s* be the number of shared identities and *u* the size of their union. At most `min(a, b, s)` broken identities can persist. At least `max(0, a + b - u)` must persist because the rest need distinct slots. Subtract each bound from *b* to get the range of possible new breaks. The JSON gives that interval in `fromTotals` alongside the measured `observedNewBreaks`.
+
+The [tests](test_testshift.py) enumerate all **17,752** pairs of broken subsets for roster sizes one through five across every possible overlap. They compare the exact possible sets with the computed intervals, and also cover all 24 observable status transitions, parser errors, module collisions, privacy and exit codes.
+
+## License and provenance
+
+[Apache-2.0](LICENSE). This is an original Lane 3 entry for [Knolo Challenge #294](https://github.com/HiveForensics-AI/knolo-core/issues/294). OpenAI Codex produced and tested the entry with the human entrant's authorization. All published examples are synthetic. The pack uses the upstream [mount](https://github.com/HiveForensics-AI/knolo-core/blob/main/docs/guides/pack-share-mount.md) and [portable receipt](https://github.com/HiveForensics-AI/knolo-core/blob/main/docs/guides/receipt-bundle.md) workflows.
