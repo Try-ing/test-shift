@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 from contextlib import contextmanager
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
@@ -13,7 +14,7 @@ import tempfile
 from threading import Timer
 
 from examples import demo
-from testshift import inspect
+from testshift import ReportError, compare, inspect, load
 
 ROOT = Path(__file__).resolve().parent
 PROOF = ROOT / "proof"
@@ -36,6 +37,29 @@ def write(path, value):
     with path.open("x", encoding="utf-8", newline="\n") as out:
         json.dump(value, out, indent=2, sort_keys=True)
         out.write("\n")
+
+
+def local_check(runs, receipt):
+    """A private mix-up check. Keep the record with the trusted CI job."""
+    # Preserve BEFORE/AFTER order. Ignore XML layout, timings and log text.
+    states = [sorted(run.items()) for run in runs]
+    payload = json.dumps(states, ensure_ascii=True, separators=(",", ":")).encode("ascii")
+    return {"format": "test-shift-pair-v1", "pairSha256": sha256(payload).hexdigest(),
+            "receiptSha256": sha256(receipt).hexdigest()}
+
+
+def save_case(folder, runs, receipt):
+    folder.mkdir(mode=0o700, parents=True, exist_ok=False)
+    with (folder / "receipt.json").open("xb") as out:
+        out.write(receipt)
+    write(folder / "check.json", local_check(runs, receipt))
+
+
+def load_case(folder, runs):
+    receipt = (folder / "receipt.json").read_bytes()
+    require(read(folder / "check.json") == local_check(runs, receipt),
+            "Local pair or exported receipt changed")
+    return receipt
 
 
 class Sandbox:
@@ -234,32 +258,60 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=["verify", "replay", "record", "explain", "match"])
     parser.add_argument("roots", nargs="*", type=Path)
-    parser.add_argument("--receipt", type=Path, help="new output for explain, existing input for match")
+    files = parser.add_mutually_exclusive_group()
+    files.add_argument("--receipt", type=Path, help="portable receipt, checks only the topic")
+    files.add_argument("--case-dir", type=Path, help="private comparison and receipt, new for explain")
     args = parser.parse_args()
     pair = args.mode in {"explain", "match"}
     if len(args.roots) != (2 if pair else 0):
         parser.error("explain and match each require BEFORE AFTER")
-    if args.mode == "match" and not args.receipt:
-        parser.error("match requires --receipt FILE")
-    if not pair and args.receipt:
-        parser.error("--receipt only applies to explain and match")
+    if args.mode == "match" and not (args.receipt or args.case_dir):
+        parser.error("match requires --receipt FILE or --case-dir DIR")
+    if not pair and (args.receipt or args.case_dir):
+        parser.error("--receipt and --case-dir only apply to explain and match")
     with tempfile.TemporaryDirectory(prefix="test-shift-") as home:
         sandbox = Sandbox(Path(home).resolve())
         if pair:
-            row = inspect(*args.roots)
+            if args.case_dir:
+                try:
+                    runs = tuple(load(root) for root in args.roots)
+                except (ReportError, OSError):
+                    raise SystemExit("A private case needs two valid report trees.") from None
+                row = compare(*runs)
+            else:
+                row = inspect(*args.roots)
             sandbox.copy_saved()
             if args.mode == "match":
                 try:
-                    proof = sandbox.check(args.receipt.resolve(), row["topic"])
-                except (ValueError, RuntimeError, OSError, KeyError, TypeError, subprocess.TimeoutExpired):
-                    raise SystemExit("Rejected: receipt unavailable, invalid or for different guidance.")
+                    if args.case_dir:
+                        # The CLI must see the same bytes that passed the local check.
+                        raw = load_case(args.case_dir, runs)
+                        path = sandbox.home / "checked.json"
+                        path.write_bytes(raw)
+                    else:
+                        path = args.receipt.resolve()
+                    proof = sandbox.check(path, row["topic"])
+                except (ValueError, RuntimeError, OSError, KeyError, TypeError,
+                        subprocess.TimeoutExpired):
+                    if args.case_dir:
+                        raise SystemExit("Rejected receipt or comparison. Check the inputs.") from None
+                    raise SystemExit("Rejected: receipt unavailable, invalid or for different guidance.") from None
+                if args.case_dir:
+                    proof["scope"] = "pair"
                 print(json.dumps(dict(comparison=row, **proof), indent=2))
                 return
             sandbox.mount()
             with sandbox.server() as call:
                 bundle, text = sandbox.fetch(call, row["topic"])
                 proof = sandbox.check(bundle, row["topic"])
-                if args.receipt:
+                if args.case_dir:
+                    try:
+                        save_case(args.case_dir, runs, bundle.read_bytes())
+                    except FileExistsError:
+                        raise SystemExit("Choose a new case directory. Existing files preserved.") from None
+                    except OSError:
+                        raise SystemExit("Could not save the complete private case.") from None
+                elif args.receipt:
                     try:
                         with args.receipt.open("xb") as output:
                             output.write(bundle.read_bytes())

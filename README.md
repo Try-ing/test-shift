@@ -20,9 +20,12 @@ python examples.py
 npm ci --ignore-scripts --no-audit --no-fund
 python proof.py verify
 python proof.py replay
+python pairing.py
 ```
 
 Only dependency installation needs the network. No model, registry login, external service or global install is needed.
+
+On WSL, keep the checkout, Node and the dependencies in the Linux filesystem. Running across a mounted Windows drive can exceed the 45-second MCP response timeout.
 
 - **Verify** recomputes the eight synthetic cases, verifies and cites all eight saved receipts against the pinned image, and checks [the CLI outputs](proof/outputs.json). It then gives the swap case a valid receipt from the carry case. The last line should say `rejected cross-pair: verified stillred cannot explain swap`.
 - **Replay** rebuilds the image from [the eight cards](cards) in an isolated home, checks the pin, bytes and policy, mounts the image and calls `knolo_search` and `knolo_get` over stdio. Each retrieved body must match its Markdown source. Each fresh receipt is exported with caller redaction, verified and cited. Fresh receipt IDs can differ.
@@ -65,6 +68,27 @@ One primary topic drives the lookup. All observed change categories remain in `c
 `explain` writes an optional new receipt without replacing a file. `match` recomputes the local topic and checks the receipt against it. Their exit status describes the guidance operation. Use `testshift.py` for the comparison exit status.
 
 **What is established?** A Knolo receipt checks the integrity of a guidance lookup. Matching additionally checks the topic selected from the supplied reports. Different builds with that topic can share a receipt. No receipt proves the reports, cause, assertions or release readiness. Even a redacted receipt includes the query.
+
+## Did this receipt go with this comparison?
+
+Suppose A used to fail. Today A passes, and B, C or D fails instead. All three jobs have the same totals, transition counts and `maskedbreak` topic. Which one did a reviewer save?
+
+`python pairing.py` runs all nine pairings through the CLI with fresh MCP receipts. The portable topic check accepts every cell. A private record of the comparison lets the host catch all six mix-ups.
+
+| New failure | Saved job B | Saved job C | Saved job D |
+|---|---|---|---|
+| B | match | reject | reject |
+| C | reject | match | reject |
+| D | reject | reject | match |
+
+```sh
+python proof.py explain BEFORE AFTER --case-dir local/job-42
+python proof.py match BEFORE AFTER --case-dir local/job-42
+```
+
+Use a fresh directory for each job. Keep it private and retain it with the trusted CI run. The directory contains the ordinary redacted `receipt.json` and a separate `check.json` with SHA-256 digests of the receipt bytes and the ordered pair of test maps. The maps use sorted identity and outcome pairs. Checkout paths, XML order, timestamps, log text and durations can change. The local digests never enter the MCP query.
+
+Both report trees must parse. The host checks the record first, then verifies and cites the same receipt bytes against the pinned image and checks the topic. A private record guards against accidental mix-ups. Someone who can replace both files can also rewrite the record. Jobs with identical test maps remain indistinguishable, so keep the build identifier and exit status in CI.
 
 ## How much can totals hide?
 
